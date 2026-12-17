@@ -5,12 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bach Software</title>
 <meta name="description" content="Bach Software maakt maatwerksoftware voor het mkb. Stap voor stap opgebouwd, overzichtelijk en makkelijk uit te breiden.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 116'%3E%3Cpath fill='%23404040' d='M50 0l50 29-50 29L0 29z'/%3E%3Cpath fill='%235a5a5a' d='M0 29l50 29v58L0 87z'/%3E%3Cpath fill='%23111' d='M50 58l50-29v58l-50 29z'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 116'%3E%3Cstyle%3E.a%7Bfill:%23404040%7D.b%7Bfill:%235a5a5a%7D.c%7Bfill:%23111%7D@media(prefers-color-scheme:dark)%7B.a%7Bfill:%237a7a7a%7D.b%7Bfill:%23a3a3a3%7D.c%7Bfill:%234a4a4a%7D%7D%3C/style%3E%3Cpath class='a' d='M50 0l50 29-50 29L0 29z'/%3E%3Cpath class='b' d='M0 29l50 29v58L0 87z'/%3E%3Cpath class='c' d='M50 58l50-29v58l-50 29z'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400&family=Inter+Tight:wght@600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light;--bg:#fff;--ink:#0d0d0d;--mute:#5f5f5f;--line:#e6e6e6;--soft:#f5f5f4;--acc:#2a4bff;--c1:#404040;--c2:#5a5a5a;--c3:#111}
+:root{color-scheme:light dark;--bg:#fff;--ink:#0d0d0d;--mute:#5f5f5f;--line:#e6e6e6;--soft:#f5f5f4;--acc:#2a4bff;--band:#0d0d0d;--bline:#262626;--c1:#404040;--c2:#5a5a5a;--c3:#111}
+/* dark mode follows the system setting; cubes get lighter greys with the same light direction */
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0c0c0c;--ink:#f2f2f2;--mute:#a1a1a1;--line:#262626;--soft:#141414;--acc:#7b93ff;--band:#161616;--bline:#2a2a2a;--c1:#7a7a7a;--c2:#a3a3a3;--c3:#4a4a4a}}
+:root[data-theme=dark]{--bg:#0c0c0c;--ink:#f2f2f2;--mute:#a1a1a1;--line:#262626;--soft:#141414;--acc:#7b93ff;--band:#161616;--bline:#2a2a2a;--c1:#7a7a7a;--c2:#a3a3a3;--c3:#4a4a4a}
+:root[data-theme=light]{color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth;scroll-padding-top:72px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
@@ -60,13 +64,13 @@ h3{font-size:22px;letter-spacing:-.02em;font-weight:500;margin:10px 0}
 .build h3{margin-top:0}
 .quote{font-size:clamp(24px,3vw,36px);line-height:1.25;letter-spacing:-.02em;max-width:24em;margin:0}
 .quote em{font-style:normal;color:var(--acc)}
-.dark{background:var(--ink);color:#fff}
+.dark{background:var(--band);color:#fff}
 .dark .wrap{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:32px}
 .dark h2{margin:0;max-width:14em}
-.dark .btn{background:#fff;color:var(--ink)}
+.dark .btn{background:#fff;color:#0d0d0d}
 .dark .btn:hover{background:var(--acc);color:#fff}
 .dark .mono{color:#a3a3a3;margin:12px 0 0}
-footer{border-top:1px solid #262626;background:var(--ink);color:#8a8a8a;font-size:13px;padding:24px max(5vw,16px)}
+footer{border-top:1px solid var(--bline);background:var(--band);color:#8a8a8a;font-size:13px;padding:24px max(5vw,16px)}
 footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px}
 footer address{font-style:normal}
 footer a{text-decoration:none}footer a:hover{color:#fff}
@@ -224,10 +228,18 @@ footer a{text-decoration:none}footer a:hover{color:#fff}
  const T3=window.THREE;
  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
  // shading fixed to world axes, so the cubes look exactly like the flat logo from the isometric angle
+ // cube colours are read from the CSS variables (--c1 top, --c2 left, --c3 right), shared by every material
+ let COL=null;
+ const cols=()=>COL||(COL={cx:{value:new T3.Color()},cy:{value:new T3.Color()},cz:{value:new T3.Color()},nx:{value:new T3.Color()},ny:{value:new T3.Color()},nz:{value:new T3.Color()}});
+ const readCols=()=>{
+  const cs=getComputedStyle(document.documentElement),c=cols(),get=v=>cs.getPropertyValue(v).trim();
+  c.cy.value.set(get('--c1'));c.cz.value.set(get('--c2'));c.cx.value.set(get('--c3'));
+  c.nx.value.copy(c.cz.value).multiplyScalar(.6);c.ny.value.copy(c.cx.value).multiplyScalar(.5);c.nz.value.copy(c.cy.value).multiplyScalar(.6);
+ };
  const mat=()=>new T3.ShaderMaterial({
-  uniforms:{op:{value:1}},
+  uniforms:Object.assign({op:{value:1}},cols()),
   vertexShader:'varying vec3 vN;void main(){vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
-  fragmentShader:'uniform float op;varying vec3 vN;void main(){vec3 n=normalize(vN);vec3 w=n*n;vec3 c=w.x*(n.x>0.0?vec3(.067):vec3(.2))+w.y*(n.y>0.0?vec3(.251):vec3(.03))+w.z*(n.z>0.0?vec3(.353):vec3(.15));gl_FragColor=vec4(c,op);}'
+  fragmentShader:'uniform float op;uniform vec3 cx,cy,cz,nx,ny,nz;varying vec3 vN;void main(){vec3 n=normalize(vN);vec3 w=n*n;vec3 c=w.x*(n.x>0.0?cx:nx)+w.y*(n.y>0.0?cy:ny)+w.z*(n.z>0.0?cz:nz);gl_FragColor=vec4(c,op);}'
  });
  const AZ=Math.PI/4,EL=Math.asin(1/Math.sqrt(3));
  const aim=(cam,t,az,el)=>{cam.position.set(t.x+20*Math.cos(el)*Math.sin(az),t.y+20*Math.sin(el),t.z+20*Math.cos(el)*Math.cos(az));cam.lookAt(t)};
@@ -235,6 +247,7 @@ footer a{text-decoration:none}footer a:hover{color:#fff}
 
  try{
   if(!T3)throw 0;
+  readCols();
   // hero: the triangle exists only from one angle
   const stage=document.getElementById('stage'),R=renderer(),sc=new T3.Scene(),geo=new T3.BoxGeometry(1,1,1),m=mat();
   const d=1.6,pos=[[0,0,0],[0,0,-d],[0,0,-2*d],[0,0,-3*d],[0,-d,-3*d],[0,-2*d,-3*d],[d,0,0],[2*d,0,0],[3*d,0,0]];
@@ -329,8 +342,15 @@ footer a{text-decoration:none}footer a:hover{color:#fff}
   };
   // scrolling down through the hero explodes the logo; scrolling back brings it together again
   const hero=document.getElementById('top');
-  const onScroll=()=>{base.sp=Math.max(0,Math.min(1,scrollY/(hero.offsetHeight*.8)));kick()};
-  if(!reduce){addEventListener('scroll',onScroll,{passive:true});onScroll()}
+  // Two measures, the larger wins: page scroll, and how much of the logo has left the screen. The second also works
+  // where the page is embedded and its container scrolls instead of the page (scrollY then stays 0, e.g. in mobile apps).
+  let seen=0;
+  const onScroll=()=>{base.sp=Math.max(seen,Math.min(1,Math.max(0,scrollY/(hero.offsetHeight*.8))));kick()};
+  if(!reduce){
+   addEventListener('scroll',onScroll,{passive:true});onScroll();
+   const io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){const b=e.boundingClientRect;seen=Math.max(0,Math.min(1,(e.intersectionRect.top-b.top)/b.height))}onScroll()},{threshold:Array.from({length:51},(_,i)=>i/50)});
+   io.observe(stage);
+  }
   // the canvas is larger than the stage, so a turned triangle never gets cut off
   const size=()=>{const h=stage.clientHeight,c=Math.round(h*2.6),e=3*c/h;R.setSize(c,c);Object.assign(cam,{left:-e,right:e,top:e,bottom:-e});cam.updateProjectionMatrix();draw()};
   const cv=R.domElement;
@@ -342,8 +362,9 @@ footer a{text-decoration:none}footer a:hover{color:#fff}
    o.az=Math.max(-1.2,Math.min(1.2,o.az-dx*.008));
    if(e.pointerType!=='touch')o.el=Math.max(-.55,Math.min(.5,o.el+dy*.006));
   });
-  const up=()=>{if(!drag)return;drag=false;stage.classList.remove('drag');if(moved<5)replay();else if(reduce){o.az=o.el=0}kick()};
-  stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up);
+  // a cancelled pointer (the browser took over to scroll) is never a click
+  const up=tap=>{if(!drag)return;drag=false;stage.classList.remove('drag');if(tap&&moved<5)replay();else if(reduce){o.az=o.el=0}kick()};
+  stage.addEventListener('pointerup',()=>up(true));stage.addEventListener('pointercancel',()=>up(false));
   document.getElementById('mark').remove();stage.appendChild(cv);
   const ro=new ResizeObserver(size);ro.observe(stage);
   intro();size();
@@ -357,6 +378,10 @@ footer a{text-decoration:none}footer a:hover{color:#fff}
   document.getElementById('brand').addEventListener('mouseenter',()=>{
    if(reduce||turning)return;from=cube.rotation.y;to=from+Math.PI/2;t0=performance.now();turning=true;requestAnimationFrame(turn);
   });
+  // follow a change of the system (or viewer) theme
+  const recolor=()=>{readCols();draw();r2.render(s2,c2)};
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change',recolor);
+  const mo2=new MutationObserver(recolor);mo2.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
  }catch(_){/* keep the flat SVG logo */}
 }
 </script>
