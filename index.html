@@ -69,7 +69,7 @@ h3{font-size:22px;letter-spacing:-.02em;font-weight:500;margin:10px 0}
 .dark{background:var(--band);color:#fff;position:relative;overflow:hidden}
 .dark .wrap{position:relative;z-index:1}
 /* the cubes return behind the contact text, with depth of field */
-.bg3{position:absolute;right:-6%;top:50%;transform:translateY(-50%);pointer-events:none;z-index:0}
+.bg3{position:absolute;right:4%;top:50%;transform:translateY(-50%);pointer-events:none;z-index:0}
 .dark .wrap{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:32px}
 .dark h2{margin:0;max-width:14em}
 .dark .btn{background:#fff;color:#0d0d0d}
@@ -85,7 +85,7 @@ footer a{text-decoration:none}footer a:hover{color:#fff}
  .steps,.build{grid-template-columns:minmax(0,1fr)}
  .steps div+div{padding-left:0;border-left:0;border-top:1px solid var(--line)}
  nav ul li:not(:last-child){display:none}
- .bg3{opacity:.45;right:-30%}
+ .bg3{opacity:.45;right:-25%}
 }
 @media(max-width:400px){nav ul{display:none}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
@@ -282,21 +282,46 @@ footer a{text-decoration:none}footer a:hover{color:#fff}
   const blast=view=>pos.map(()=>({d:rnd().multiplyScalar(1.8+Math.random()*1.2).addScaledVector(view,(Math.random()-.5)*7),ax:rnd(),a:(Math.random()<.5?-1:1)*Math.PI*(.8+Math.random()*.8)}));
   const ISO=new T3.Vector3(1,1,1).normalize(),SCROLL=blast(ISO),Q=new T3.Quaternion();
   const dz=[];
-  // Depth of field per cube: a cube away from the focal plane is drawn several times, slightly shifted on a small disc
-  // and see-through, so it looks out of focus. Items come back to front: {p,q,s,mat,op,dz}.
-  const sS=new T3.Scene(),mS=new T3.Mesh(geo);sS.add(mS);
-  const RT=new T3.Vector3(),UP=new T3.Vector3();
-  const blurOf=d=>Math.min(.55,Math.abs(d)*.11);
-  const dof=(Rr,cm,items)=>{
-   RT.set(1,0,0).applyQuaternion(cm.quaternion);UP.set(0,1,0).applyQuaternion(cm.quaternion);
-   for(const it of items){
-    const rad=blurOf(it.dz),n=rad<.03?1:8,u=it.mat.uniforms.op;
-    u.value=n===1?it.op:1-Math.pow(1-.97*it.op,1/n);
-    mS.material=it.mat;mS.quaternion.copy(it.q);mS.scale.copy(it.s);
-    for(let k=0;k<n;k++){const rr=rad*Math.sqrt((k+.5)/n),th=k*2.39996;mS.position.copy(it.p).addScaledVector(RT,rr*Math.cos(th)).addScaledVector(UP,rr*Math.sin(th));Rr.render(sS,cm)}
-    u.value=it.op;
-   }
+  // Depth of field per cube. Each cube is rendered on its own into a small mipmapped image, that image is blurred
+  // smoothly by the cube's distance from the focal plane, and the cubes are laid over each other back to front.
+  // (A full-screen bokeh filter gives halos and ringing here, because the empty space around the cubes has no depth.)
+  const blurOf=d=>Math.min(.6,Math.abs(d)*.12);
+  const mkDof=()=>{
+   const S=320,mip={minFilter:T3.LinearMipmapLinearFilter,magFilter:T3.LinearFilter,generateMipmaps:true};
+   const rts=pos.map(()=>new T3.WebGLRenderTarget(S,S,mip));
+   const one=new T3.Scene(),om=new T3.Mesh(geo);one.add(om);
+   const oc=new T3.OrthographicCamera(-1,1,1,-1,.1,100);
+   const qs=new T3.Scene(),qc=new T3.OrthographicCamera(-1,1,1,-1,-1,1);
+   const qm=new T3.ShaderMaterial({
+    uniforms:{t:{value:null},op:{value:1},lod:{value:0},rad:{value:0}},
+    vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+    // soft disc blur: 24 samples on a spiral, read from a coarser mip level as the blur grows, weighted towards the middle
+    fragmentShader:'uniform sampler2D t;uniform float op,lod,rad;varying vec2 u;void main(){vec4 c=texture2D(t,u,lod);float w=1.0;for(int k=0;k<24;k++){float f=(float(k)+.5)/24.0;float a=float(k)*2.39996;float g=1.0-.6*f;c+=texture2D(t,u+vec2(cos(a),sin(a))*sqrt(f)*rad,lod)*g;w+=g;}gl_FragColor=c/w*op;}',
+    transparent:true,premultipliedAlpha:true,depthTest:false,depthWrite:false
+   });
+   qs.add(new T3.Mesh(new T3.PlaneGeometry(2,2),qm));const qmesh=qs.children[0];
+   const C=new T3.Vector3();
+   return (Rr,cm,items)=>{
+    cm.updateMatrixWorld();const hw=cm.right,hh=cm.top;
+    items.forEach((it,i)=>{
+     const bu=blurOf(it.dz),side=1.8*it.s.x+2.4*bu+.2;
+     C.copy(it.p).applyMatrix4(cm.matrixWorldInverse);
+     oc.position.copy(cm.position);oc.quaternion.copy(cm.quaternion);
+     Object.assign(oc,{left:C.x-side/2,right:C.x+side/2,top:C.y+side/2,bottom:C.y-side/2,near:cm.near,far:cm.far});
+     oc.updateProjectionMatrix();oc.updateMatrixWorld();
+     const u=it.mat.uniforms.op,keep=u.value,st=it.mat.stencilWrite;u.value=1;it.mat.stencilWrite=false;
+     om.material=it.mat;om.position.copy(it.p);om.quaternion.copy(it.q);om.scale.copy(it.s);
+     Rr.setRenderTarget(rts[i]);Rr.clear();Rr.render(one,oc);
+     u.value=keep;it.mat.stencilWrite=st;
+     Rr.setRenderTarget(null);
+     const r=bu/side;
+     qm.uniforms.t.value=rts[i].texture;qm.uniforms.op.value=it.op;qm.uniforms.rad.value=r;qm.uniforms.lod.value=Math.log2(Math.max(1,r*S/4));
+     qmesh.position.set(C.x/hw,C.y/hh,0);qmesh.scale.set(side/2/hw,side/2/hh,1);
+     Rr.render(qs,qc);
+    });
+   };
   };
+  const heroDof=mkDof();
   // move cube i a fraction a of the way along its explosion r
   const push=(c,i,r,a,view)=>{if(a<=0)return;c.position.addScaledVector(r.d,a);Q.setFromAxisAngle(r.ax,r.a*a);c.quaternion.premultiply(Q);dz[i]+=r.d.dot(view)*a};
   // place the cubes for this moment: click animation plus scroll explosion; returns loop keys during the staircase
@@ -338,10 +363,9 @@ footer a{text-decoration:none}footer a:hover{color:#fff}
    mo.uniforms.op.value=hi.material.uniforms.op.value;
    const idx=meshes.map((c,i)=>i);
    if(!idx.some(i=>blurOf(dz[i])>=.03)){R.render(sc,cam);return}
-   // exploding: draw cube by cube with depth of field (the stencil still works for the sharp ones)
-   R.autoClear=false;R.clear();
-   dof(R,cam,idx.sort((a,b)=>meshes[a].renderOrder-meshes[b].renderOrder).map(i=>{const c=meshes[i];return{p:c.position,q:c.quaternion,s:c.scale,mat:c.material,op:c.material.uniforms.op.value,dz:dz[i]}}));
-   if(blurOf(dz[meshes.indexOf(hi)])<.03){mS.material=mo;mS.position.copy(over.position);mS.quaternion.copy(over.quaternion);mS.scale.copy(over.scale);R.render(sS,cam)}
+   // exploding: every cube with its own depth of field, back to front
+   R.autoClear=false;R.setRenderTarget(null);R.clear();
+   heroDof(R,cam,idx.sort((a,b)=>meshes[a].renderOrder-meshes[b].renderOrder).map(i=>{const c=meshes[i];return{p:c.position,q:c.quaternion,s:c.scale,mat:c.material,op:c.material.uniforms.op.value,dz:dz[i]}}));
    R.autoClear=true;
   };
   const tick=t=>{
@@ -434,7 +458,8 @@ footer a{text-decoration:none}footer a:hover{color:#fff}
    const d=sv().multiplyScalar(1.8+sr()*1.2).addScaledVector(ISO,(sr()-.5)*7),ax=sv(),an=(sr()<.5?-1:1)*Math.PI*(.8+sr()*.8),z=d.dot(ISO);
    return{p:new T3.Vector3(...p).add(d),q:new T3.Quaternion().setFromAxisAngle(ax,an),s:new T3.Vector3().setScalar(Math.max(.4,Math.min(1.9,1+.17*z))),mat:m3,op:Math.max(.15,Math.min(1,1+.24*z)),dz:z};
   }).sort((a,b)=>a.p.dot(ISO)-b.p.dot(ISO));
-  const size3=()=>{const c=Math.round(sec.clientHeight*1.3);R3.setSize(c,c);R3.clear();dof(R3,c3,still)};
+  const dof3=mkDof();
+  const size3=()=>{const c=Math.round(sec.clientHeight*1.3);R3.setSize(c,c);R3.setRenderTarget(null);R3.clear();dof3(R3,c3,still)};
   const ro3=new ResizeObserver(size3);ro3.observe(sec);
  }catch(_){/* keep the flat SVG logo */}
 }
