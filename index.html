@@ -245,13 +245,13 @@ footer a{text-decoration:none}footer a:hover{color:#fff}
  });
  const AZ=Math.PI/4,EL=Math.asin(1/Math.sqrt(3));
  const aim=(cam,t,az,el)=>{cam.position.set(t.x+20*Math.cos(el)*Math.sin(az),t.y+20*Math.sin(el),t.z+20*Math.cos(el)*Math.cos(az));cam.lookAt(t)};
- const renderer=()=>{const r=new T3.WebGLRenderer({antialias:true,alpha:true});r.setPixelRatio(Math.min(devicePixelRatio||1,2));r.setClearColor(0,0);return r};
+ const renderer=(max=2)=>{const r=new T3.WebGLRenderer({antialias:true,alpha:true});r.setPixelRatio(Math.min(devicePixelRatio||1,max));r.setClearColor(0,0);return r};
 
  try{
   if(!T3)throw 0;
   readCols();
   // hero: the triangle exists only from one angle
-  const stage=document.getElementById('stage'),R=renderer(),sc=new T3.Scene(),geo=new T3.BoxGeometry(1,1,1),m=mat();
+  const stage=document.getElementById('stage'),R=renderer(1.5),sc=new T3.Scene(),geo=new T3.BoxGeometry(1,1,1),m=mat();
   const d=1.6,pos=[[0,0,0],[0,0,-d],[0,0,-2*d],[0,0,-3*d],[0,-d,-3*d],[0,-2*d,-3*d],[d,0,0],[2*d,0,0],[3*d,0,0]];
   // No depth buffer between cubes: they are drawn back to front (painter's order, sorted every frame).
   // Then the third cube of the right column is drawn once more, only where it overlaps the bottom-right
@@ -322,8 +322,9 @@ footer a{text-decoration:none}footer a:hover{color:#fff}
   const tick=t=>{
    const dt=Math.min((t-last)/1000,1/30);last=t;
    g.az=base.az;g.el=base.el;g.sp=base.sp;
-   // camera: soft spring with a little overshoot; scroll explosion: stiffer and without overshoot, so it follows the finger
-   for(const k of drag?['sp']:['az','el','sp']){const K=k==='sp'?90:P.k,Z=k==='sp'?1:P.z;v[k]+=(K*(g[k]-o[k])-2*Z*Math.sqrt(K)*v[k])*dt;o[k]+=v[k]*dt}
+   // camera: soft spring with a little overshoot; the scroll explosion follows the scroll position directly
+   o.sp=g.sp;v.sp=0;
+   if(!drag)for(const k of['az','el']){v[k]+=(P.k*(g[k]-o[k])-2*P.z*Math.sqrt(P.k)*v[k])*dt;o[k]+=v[k]*dt}
    draw();
    let rest=0;for(const k of['az','el','sp'])rest+=Math.abs(o[k]-g[k])+Math.abs(v[k]);
    if(drag||anim||rest>1e-4)requestAnimationFrame(tick);
@@ -348,7 +349,7 @@ footer a{text-decoration:none}footer a:hover{color:#fff}
   // where the page is embedded and its container scrolls instead of the page (scrollY then stays 0, e.g. in mobile apps).
   let seen=0;
   // fully exploded once the middle of the logo reaches the navigation bar, on every screen size
-  const onScroll=()=>{const r=stage.getBoundingClientRect(),end=Math.max(160,r.top+scrollY+r.height*.5-64);base.sp=Math.max(seen,Math.min(1,Math.max(0,scrollY/end)));kick()};
+  const onScroll=()=>{const r=stage.getBoundingClientRect(),end=Math.max(160,r.top+scrollY+r.height*.5-64);base.sp=Math.max(seen,Math.min(1,Math.max(0,scrollY/end)));if(!running){o.sp=base.sp;draw()}kick()};
   if(!reduce){
    addEventListener('scroll',onScroll,{passive:true});onScroll();
    const io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){const b=e.boundingClientRect;seen=Math.max(0,Math.min(1,(e.intersectionRect.top-b.top)/b.height))}onScroll()},{threshold:Array.from({length:51},(_,i)=>i/50)});
