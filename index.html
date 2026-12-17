@@ -84,7 +84,7 @@ footer a{text-decoration:none}footer a:hover{color:#fff}
  .hero .wrap{grid-template-columns:minmax(0,1fr);min-height:0}
  /* phones: the logo becomes a large, dimmed background top right, behind the headline */
  .hero{position:relative}
- .fig{position:absolute;top:24px;right:-20%;width:72vw;max-width:400px;z-index:0;opacity:.38}
+ .fig{position:absolute;top:24px;right:-11%;width:72vw;max-width:400px;z-index:0;opacity:.38}
  .steps,.build{grid-template-columns:minmax(0,1fr)}
  .steps div+div{padding-left:0;border-left:0;border-top:1px solid var(--line)}
  nav ul li:not(:last-child){display:none}
@@ -465,7 +465,7 @@ footer a{text-decoration:none}footer a:hover{color:#fff}
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change',recolor);
   const mo2=new MutationObserver(recolor);mo2.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 
-  // contact band: a still of the exploded cubes as a large background on the right, each with its own depth of field.
+  // contact band: the exploded cubes as a large background on the right, each with its own depth of field.
   // The explosion is seeded, so the composition is the same on every visit.
   const sec=document.getElementById('contact');
   const col=h=>({value:new T3.Color(h)});
@@ -481,8 +481,15 @@ footer a{text-decoration:none}footer a:hover{color:#fff}
    return{p:new T3.Vector3(...p).add(d),q:new T3.Quaternion().setFromAxisAngle(ax,an),s:new T3.Vector3().setScalar(Math.max(.4,Math.min(1.9,1+.17*z))),mat:m3,op:Math.max(.15,Math.min(1,1+.24*z)),dz:z};
   }).sort((a,b)=>a.p.dot(ISO)-b.p.dot(ISO));
   const dof3=mkDof();
-  const size3=()=>{const c=Math.round(sec.clientHeight*1.3);R3.setSize(c,c);R3.setRenderTarget(null);R3.clear();dof3(R3,c3,still)};
+  // each cube turns very slowly about one of its own axes; only while the band is on screen
+  const AX=[new T3.Vector3(1,0,0),new T3.Vector3(0,1,0),new T3.Vector3(0,0,1)],Qs=new T3.Quaternion();
+  still.forEach((it,i)=>{it.q0=it.q.clone();it.ax=AX[i%3];it.w=(sr()<.5?-1:1)*(.06+sr()*.06)});
+  const draw3=t=>{for(const it of still)it.q.copy(it.q0).multiply(Qs.setFromAxisAngle(it.ax,it.w*t/1000));R3.setRenderTarget(null);R3.clear();dof3(R3,c3,still)};
+  let on3=false,raf3=0,prev3=0;
+  const loop3=t=>{raf3=0;if(!on3)return;if(t-prev3>=33){prev3=t;draw3(t)}raf3=requestAnimationFrame(loop3)};
+  const size3=()=>{const c=Math.round(sec.clientHeight*1.3);R3.setSize(c,c);draw3(performance.now())};
   const ro3=new ResizeObserver(size3);ro3.observe(sec);
+  if(!reduce)new IntersectionObserver(es=>{on3=es[0].isIntersecting;if(on3&&!raf3)raf3=requestAnimationFrame(loop3)}).observe(sec);
  }catch(_){/* keep the flat SVG logo */}
 }
 </script>
