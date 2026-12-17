@@ -66,7 +66,10 @@ h3{font-size:22px;letter-spacing:-.02em;font-weight:500;margin:10px 0}
 .build h3{margin-top:0}
 .quote{font-size:clamp(24px,3vw,36px);line-height:1.25;letter-spacing:-.02em;max-width:24em;margin:0}
 .quote em{font-style:normal;color:var(--acc)}
-.dark{background:var(--band);color:#fff}
+.dark{background:var(--band);color:#fff;position:relative;overflow:hidden}
+.dark .wrap{position:relative;z-index:1}
+/* the cubes return behind the contact text, with depth of field */
+.bg3{position:absolute;right:-6%;top:50%;transform:translateY(-50%);pointer-events:none;z-index:0}
 .dark .wrap{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:32px}
 .dark h2{margin:0;max-width:14em}
 .dark .btn{background:#fff;color:#0d0d0d}
@@ -82,6 +85,7 @@ footer a{text-decoration:none}footer a:hover{color:#fff}
  .steps,.build{grid-template-columns:minmax(0,1fr)}
  .steps div+div{padding-left:0;border-left:0;border-top:1px solid var(--line)}
  nav ul li:not(:last-child){display:none}
+ .bg3{opacity:.45;right:-30%}
 }
 @media(max-width:400px){nav ul{display:none}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
@@ -238,8 +242,8 @@ footer a{text-decoration:none}footer a:hover{color:#fff}
   c.cy.value.set(get('--c1'));c.cz.value.set(get('--c2'));c.cx.value.set(get('--c3'));
   c.nx.value.copy(c.cz.value).multiplyScalar(.6);c.ny.value.copy(c.cx.value).multiplyScalar(.5);c.nz.value.copy(c.cy.value).multiplyScalar(.6);
  };
- const mat=()=>new T3.ShaderMaterial({
-  uniforms:Object.assign({op:{value:1}},cols()),
+ const mat=pal=>new T3.ShaderMaterial({
+  uniforms:Object.assign({op:{value:1}},pal||cols()),
   vertexShader:'varying vec3 vN;void main(){vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
   fragmentShader:'uniform float op;uniform vec3 cx,cy,cz,nx,ny,nz;varying vec3 vN;void main(){vec3 n=normalize(vN);vec3 w=n*n;vec3 c=w.x*(n.x>0.0?cx:nx)+w.y*(n.y>0.0?cy:ny)+w.z*(n.z>0.0?cz:nz);gl_FragColor=vec4(c,op);}'
  });
@@ -393,6 +397,47 @@ footer a{text-decoration:none}footer a:hover{color:#fff}
   const recolor=()=>{readCols();draw();r2.render(s2,c2)};
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change',recolor);
   const mo2=new MutationObserver(recolor);mo2.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+  // contact band: the cubes come back as a large background on the right. Each time the band scrolls into view they
+  // fly together from an explosion; afterwards the camera sways slowly. Depth of field: cubes away from the middle
+  // are drawn several times, slightly shifted and see-through, so they look out of focus (cheaper than a CSS blur).
+  const sec=document.getElementById('contact');
+  const col=h=>({value:new T3.Color(h)});
+  const pal2={cx:col('#3c3c3c'),cy:col('#6a6a6a'),cz:col('#8f8f8f'),nx:col('#4a4a4a'),ny:col('#222222'),nz:col('#444444')};
+  const R3=renderer(1.5);R3.autoClear=false;
+  const s3=new T3.Scene(),m3=new T3.Mesh(geo,mat(pal2));Object.assign(m3.material,{depthTest:false,depthWrite:false,transparent:true});s3.add(m3);
+  const c3=new T3.OrthographicCamera(-4.4,4.4,4.4,-4.4,.1,100);
+  R3.domElement.className='bg3';R3.domElement.setAttribute('aria-hidden','true');sec.prepend(R3.domElement);
+  const ctr=new T3.Vector3(1.2,0,-1.2),VW=new T3.Vector3(),RT=new T3.Vector3(),UP=new T3.Vector3(),P3=new T3.Vector3();
+  const arr=pos.map(()=>({p:new T3.Vector3(),q:new T3.Quaternion(),d:0}));
+  const GATHER=250+8*110+1000;
+  let vis=false,an3=null,loop3=false;
+  const draw3=now=>{
+   const t=now/1000;
+   aim(c3,ctr,AZ+(reduce?0:.14*Math.sin(t*.23)),EL+(reduce?0:.06*Math.sin(t*.31)));
+   VW.copy(c3.position).sub(ctr).normalize();
+   RT.set(1,0,0).applyQuaternion(c3.quaternion);UP.set(0,1,0).applyQuaternion(c3.quaternion);
+   if(an3&&now-an3.t0>GATHER)an3=null;
+   pos.forEach((p,i)=>{
+    const e=arr[i];e.p.set(...p);e.q.identity();
+    if(an3){const back=ease(Math.max(0,Math.min((now-an3.t0-250-LI[i]*110)/1000,1))),a=1-back,r=an3.r[i];e.p.addScaledVector(r.d,a);e.q.setFromAxisAngle(r.ax,r.a*a)}
+    e.d=P3.copy(e.p).sub(ctr).dot(VW);
+   });
+   R3.clear();
+   for(const e of arr.slice().sort((a,b)=>a.d-b.d)){
+    const rad=Math.min(.6,Math.abs(e.d)*.1),n=rad<.03?1:10,al=n===1?1:1-Math.pow(.03,1/n);
+    m3.quaternion.copy(e.q);m3.material.uniforms.op.value=al;
+    for(let k=0;k<n;k++){const rr=rad*Math.sqrt((k+.5)/n),th=k*2.39996;m3.position.copy(e.p).addScaledVector(RT,rr*Math.cos(th)).addScaledVector(UP,rr*Math.sin(th));R3.render(s3,c3)}
+   }
+  };
+  const size3=()=>{const c=Math.round(sec.clientHeight*1.3);R3.setSize(c,c);draw3(performance.now())};
+  const run3=t=>{if(!vis){loop3=false;return}draw3(t);requestAnimationFrame(run3)};
+  const io3=new IntersectionObserver(es=>{for(const e of es){
+   const was=vis;vis=e.isIntersecting;
+   if(vis&&!was){if(reduce)draw3(performance.now());else{an3={t0:performance.now(),r:blast(ISO)};if(!loop3){loop3=true;requestAnimationFrame(run3)}}}
+  }});
+  io3.observe(sec);
+  const ro3=new ResizeObserver(size3);ro3.observe(sec);
  }catch(_){/* keep the flat SVG logo */}
 }
 </script>
