@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bach Software</title>
+<meta name="description" content="Bach Software maakt maatwerksoftware voor het mkb. Stap voor stap opgebouwd, overzichtelijk en makkelijk uit te breiden.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 116'%3E%3Cpath fill='%23404040' d='M50 0l50 29-50 29L0 29z'/%3E%3Cpath fill='%235a5a5a' d='M0 29l50 29v58L0 87z'/%3E%3Cpath fill='%23111' d='M50 58l50-29v58l-50 29z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400&family=Inter+Tight:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fff;--ink:#0d0d0d;--mute:#5f5f5f;--line:#e6e6e6;--soft:#f5f5f4;--acc:#2a4bff;--c1:#404040;--c2:#5a5a5a;--c3:#111}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.band{padding-block:clamp(48px,7vw,112px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:0 max(5vw,16px)}
+nav .wrap{display:flex;align-items:center;justify-content:space-between;height:64px;gap:16px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font:600 17px/1 "Inter Tight",Geist,system-ui,sans-serif;letter-spacing:-.02em;white-space:nowrap;min-height:44px}
+.brand .ico{width:22px;height:26px;display:block}
+.brand canvas{display:block}
+.right{display:flex;align-items:center;gap:clamp(12px,3vw,32px)}
+nav ul{display:flex;gap:clamp(12px,3vw,32px);list-style:none;margin:0;padding:0;font-size:15px}
+nav ul a{text-decoration:none;color:var(--mute);padding:12px 0;display:inline-block;white-space:nowrap}
+nav ul a:hover{color:var(--ink)}
+.lang{display:flex;border:1px solid var(--line);border-radius:999px;padding:3px}
+.lang button{font:500 13px/1 "Geist Mono",ui-monospace,monospace;border:0;background:none;color:var(--mute);min-width:40px;height:34px;border-radius:999px;cursor:pointer}
+.lang button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.btn{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 22px;border-radius:999px;background:var(--ink);color:var(--bg);text-decoration:none;font-weight:500;transition:background .2s}
+.btn:hover{background:var(--acc)}
+.btn.ghost{background:none;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.btn.ghost:hover{box-shadow:inset 0 0 0 1px var(--ink)}
+a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);align-items:center;gap:clamp(32px,6vw,96px);min-height:min(78vh,720px)}
+h1{font-size:clamp(44px,6.4vw,84px);line-height:1.02;letter-spacing:-.035em;font-weight:500;margin:0 0 28px}
+.lede{font-size:clamp(17px,1.6vw,20px);color:var(--mute);max-width:32em;margin:0 0 36px}
+.cta{display:flex;flex-wrap:wrap;gap:12px}
+.fig{justify-self:center;width:100%;max-width:440px;margin:0}
+.stage{position:relative;aspect-ratio:345/405;user-select:none;-webkit-user-select:none}
+.stage svg{display:block;width:100%}
+.stage.gl{cursor:grab;touch-action:pan-y}
+.stage.drag{cursor:grabbing}
+.stage canvas{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:0}
+/* text always sits above the flying cubes */
+h1,h2,h3,p,.cta,.steps,.build,footer .wrap{position:relative;z-index:1}
+.mono{font-family:"Geist Mono",ui-monospace,Menlo,monospace;font-size:14px;color:var(--mute)}
+h2{font-size:clamp(32px,4vw,48px);line-height:1.05;letter-spacing:-.03em;font-weight:500;margin:0 0 16px;max-width:18em}
+.intro{color:var(--mute);max-width:38em;margin:0 0 clamp(36px,5vw,64px);font-size:17px}
+.soft{background:var(--soft)}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--ink)}
+.steps div{padding:28px 28px 8px 0}
+.steps div+div{padding-left:28px;border-left:1px solid var(--line)}
+h3{font-size:22px;letter-spacing:-.02em;font-weight:500;margin:10px 0}
+.steps p,.build p{color:var(--mute);margin:0}
+.build{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line)}
+.build div{background:var(--bg);padding:clamp(24px,3vw,40px)}
+.build h3{margin-top:0}
+.quote{font-size:clamp(24px,3vw,36px);line-height:1.25;letter-spacing:-.02em;max-width:24em;margin:0}
+.quote em{font-style:normal;color:var(--acc)}
+.dark{background:var(--ink);color:#fff}
+.dark .wrap{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:32px}
+.dark h2{margin:0;max-width:14em}
+.dark .btn{background:#fff;color:var(--ink)}
+.dark .btn:hover{background:var(--acc);color:#fff}
+.dark .mono{color:#a3a3a3;margin:12px 0 0}
+footer{border-top:1px solid #262626;background:var(--ink);color:#8a8a8a;font-size:13px;padding:24px max(5vw,16px)}
+footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px}
+footer address{font-style:normal}
+footer a{text-decoration:none}footer a:hover{color:#fff}
+@media(max-width:820px){
+ .hero .wrap{grid-template-columns:minmax(0,1fr);min-height:0}
+ .fig{max-width:260px;grid-row:1;justify-self:center}
+ .steps,.build{grid-template-columns:minmax(0,1fr)}
+ .steps div+div{padding-left:0;border-left:0;border-top:1px solid var(--line)}
+ nav ul li:not(:last-child){display:none}
+}
+@media(max-width:400px){nav ul{display:none}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <symbol id="cube" viewBox="0 0 100 116">
+  <path fill="var(--c1)" d="M50 0l50 29-50 29L0 29z"/>
+  <path fill="var(--c2)" d="M0 29l50 29v58L0 87z"/>
+  <path fill="var(--c3)" d="M50 58l50-29v58l-50 29z"/>
+ </symbol>
+</svg>
+
+<nav>
+ <div class="wrap">
+  <a class="brand" href="#top" id="brand" aria-label="Bach Software">
+   <span class="ico" id="ico"><svg class="ico" viewBox="0 0 100 116" aria-hidden="true"><use href="#cube"/></svg></span>Bach Software
+  </a>
+  <div class="right">
+   <ul>
+    <li><a href="#aanpak" data-t="nav1">Werkwijze</a></li>
+    <li><a href="#werk" data-t="nav2">Wat we maken</a></li>
+    <li><a href="#contact">Contact</a></li>
+   </ul>
+   <div class="lang" role="group" aria-label="Taal / Language">
+    <button type="button" id="l-nl" data-l="nl" aria-pressed="true">NL</button>
+    <button type="button" id="l-en" data-l="en" aria-pressed="false">EN</button>
+   </div>
+  </div>
+ </div>
+</nav>
+
+<header class="band hero" id="top">
+ <div class="wrap">
+  <div>
+   <h1>Let’s compose your software.</h1>
+   <p class="lede" data-t="lede">Bach Software maakt maatwerksoftware voor het mkb. Stap voor stap opgebouwd, overzichtelijk en makkelijk uit te breiden.</p>
+   <div class="cta">
+    <a class="btn" href="#contact"><span data-t="cta1">Neem contact op</span> <span aria-hidden="true">→</span></a>
+    <a class="btn ghost" href="#aanpak" data-t="cta2">Onze werkwijze</a>
+   </div>
+  </div>
+  <figure class="fig">
+   <div class="stage" id="stage" role="img" aria-label="Bach Software logo">
+    <svg id="mark" viewBox="0 0 345 405" aria-hidden="true"></svg>
+   </div>
+  </figure>
+ </div>
+</header>
+
+<section class="band soft" id="aanpak">
+ <div class="wrap">
+  <h2 data-t="h2a">Eerst begrijpen, dan bouwen.</h2>
+  <p class="intro" data-t="ia">We beginnen klein en zorgen dat je snel iets werkends hebt. Daarna bouwen we verder, in overleg en in kleine stappen.</p>
+  <div class="steps">
+   <div><span class="mono" data-t="s1k">Thema</span><h3 data-t="s1t">Wat moet er beter?</h3><p data-t="s1d">We gaan met je om tafel en zoeken uit waar het echt knelt. Pas als dat helder is, beginnen we met bouwen.</p></div>
+   <div><span class="mono" data-t="s2k">Structuur</span><h3 data-t="s2t">Een stevige basis</h3><p data-t="s2d">We delen de software op in losse onderdelen. Moet er later iets anders, dan pas je dat ene deel aan en blijft de rest gewoon werken.</p></div>
+   <div><span class="mono" data-t="s3k">Uitvoering</span><h3 data-t="s3t">Bouwen en opleveren</h3><p data-t="s3d">Je krijgt al vroeg een eerste versie om mee te werken. Na de oplevering blijven we beschikbaar voor onderhoud en uitbreidingen.</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="werk">
+ <div class="wrap">
+  <h2 data-t="h2b">Wat we maken</h2>
+  <p class="intro" data-t="ib">Van een handige tool voor je team tot het systeem waar je hele bedrijf op draait.</p>
+  <div class="build">
+   <div><h3 data-t="b1t">Webapplicaties</h3><p data-t="b1d">Klantportalen, platforms en dashboards die je jarenlang kunt blijven uitbreiden.</p></div>
+   <div><h3 data-t="b2t">Interne tools</h3><p data-t="b2d">Software voor het dagelijkse werk, zoals planning, administratie en goedkeuringen.</p></div>
+   <div><h3 data-t="b3t">Koppelingen</h3><p data-t="b3d">We verbinden de systemen die je al gebruikt. Nooit meer gegevens overtypen van het ene pakket naar het andere.</p></div>
+   <div><h3 data-t="b4t">AI-toepassingen</h3><p data-t="b4d">AI inzetten waar het echt tijd scheelt, bijvoorbeeld bij het verwerken van documenten of e-mail.</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="band soft">
+ <div class="wrap">
+  <p class="mono" data-t="wk">Waarom Bach?</p>
+  <p class="quote" data-t="wq" data-html>Een fuga van Bach bestaat uit een paar eenvoudige melodieën. Ze klinken op zichzelf al goed, maar het mooiste ontstaat wanneer ze samenkomen. <em>Kleine onderdelen die precies in elkaar passen.</em></p>
+ </div>
+</section>
+
+<section class="band dark" id="contact">
+ <div class="wrap">
+  <div>
+   <h2 data-t="h2c">Een idee of een vraag? Laten we kennismaken.</h2>
+   <p class="mono">hello@bachsoftware.nl</p>
+  </div>
+  <a class="btn" href="mailto:hello@bachsoftware.nl"><span data-t="cta3">Stuur een mail</span> <span aria-hidden="true">→</span></a>
+ </div>
+</section>
+
+<footer>
+ <div class="wrap">
+  <span>© <span id="yr">2026</span> Bach Software VOF</span>
+  <address>
+   <span data-t="kvk">KvK</span> 96379626 · IJsselstraat 11, 6828 LA Velp, <span data-t="land">Nederland</span> · <a href="mailto:hello@bachsoftware.nl">hello@bachsoftware.nl</a>
+  </address>
+ </div>
+</footer>
+
+<script>
+{
+ // static fallback logo (no WebGL / no JS library)
+ const flat=[[85,95],[165,45],[245,0],[245,100],[245,195],[0,145],[85,192],[165,240],[245,290]];
+ document.getElementById('mark').innerHTML=flat.map(([x,y])=>`<use href="#cube" x="${x}" y="${y}" width="100" height="116"/>`).join('');
+ document.getElementById('yr').textContent=new Date().getFullYear();
+
+ const en={
+  nav1:'How we work',nav2:'What we make',
+  lede:'Bach Software builds custom software for small and medium-sized businesses. Built step by step, easy to follow and easy to extend.',
+  cta1:'Get in touch',cta2:'How we work',
+  h2a:'Understand first, then build.',
+  ia:'We start small and make sure you have something that works early on. Then we keep building, together and in small steps.',
+  s1k:'Theme',s1t:'What needs to improve?',s1d:'We sit down with you and find out where the real bottleneck is. Only when that is clear do we start building.',
+  s2k:'Structure',s2t:'A solid foundation',s2d:'We split the software into separate parts. When something needs to change later, you change that one part and the rest keeps working.',
+  s3k:'Performance',s3t:'Build and deliver',s3d:'You get a first version to work with early on. After delivery we stay available for maintenance and new features.',
+  h2b:'What we make',ib:'From a handy tool for your team to the system your whole business runs on.',
+  b1t:'Web applications',b1d:'Customer portals, platforms and dashboards you can keep extending for years.',
+  b2t:'Internal tools',b2d:'Software for everyday work, such as planning, administration and approvals.',
+  b3t:'Integrations',b3d:'We connect the systems you already use. No more copying data from one package to another.',
+  b4t:'AI applications',b4d:'Using AI where it really saves time, for example when processing documents or email.',
+  wk:'Why Bach?',
+  wq:'A Bach fugue is built from a few simple melodies. Each sounds good on its own, but the best part happens when they come together. <em>Small parts that fit together precisely.</em>',
+  h2c:'Got an idea or a question? Let’s talk.',cta3:'Send an email',
+  kvk:'Chamber of Commerce',land:'the Netherlands'
+ };
+ const els=[...document.querySelectorAll('[data-t]')];
+ const nl=Object.fromEntries(els.map(e=>[e.dataset.t,e.hasAttribute('data-html')?e.innerHTML:e.textContent]));
+ const set=l=>{
+  const d=l==='en'?en:nl;
+  for(const e of els){const v=d[e.dataset.t];if(v==null)continue;e.hasAttribute('data-html')?e.innerHTML=v:e.textContent=v}
+  document.documentElement.lang=l;
+  for(const b of document.querySelectorAll('.lang button'))b.setAttribute('aria-pressed',b.dataset.l===l);
+  try{localStorage.setItem('lang',l)}catch(_){}
+ };
+ for(const b of document.querySelectorAll('.lang button'))b.addEventListener('click',()=>set(b.dataset.l));
+ let saved=null;try{saved=localStorage.getItem('lang')}catch(_){}
+ if(saved==='en')set('en');
+}
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+ const T3=window.THREE;
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ // shading fixed to world axes, so the cubes look exactly like the flat logo from the isometric angle
+ const mat=()=>new T3.ShaderMaterial({
+  uniforms:{op:{value:1}},
+  vertexShader:'varying vec3 vN;void main(){vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+  fragmentShader:'uniform float op;varying vec3 vN;void main(){vec3 n=normalize(vN);vec3 w=n*n;vec3 c=w.x*(n.x>0.0?vec3(.067):vec3(.2))+w.y*(n.y>0.0?vec3(.251):vec3(.03))+w.z*(n.z>0.0?vec3(.353):vec3(.15));gl_FragColor=vec4(c,op);}'
+ });
+ const AZ=Math.PI/4,EL=Math.asin(1/Math.sqrt(3));
+ const aim=(cam,t,az,el)=>{cam.position.set(t.x+20*Math.cos(el)*Math.sin(az),t.y+20*Math.sin(el),t.z+20*Math.cos(el)*Math.cos(az));cam.lookAt(t)};
+ const renderer=()=>{const r=new T3.WebGLRenderer({antialias:true,alpha:true});r.setPixelRatio(Math.min(devicePixelRatio||1,2));r.setClearColor(0,0);return r};
+
+ try{
+  if(!T3)throw 0;
+  // hero: the triangle exists only from one angle
+  const stage=document.getElementById('stage'),R=renderer(),sc=new T3.Scene(),geo=new T3.BoxGeometry(1,1,1),m=mat();
+  const d=1.6,pos=[[0,0,0],[0,0,-d],[0,0,-2*d],[0,0,-3*d],[0,-d,-3*d],[0,-2*d,-3*d],[d,0,0],[2*d,0,0],[3*d,0,0]];
+  // No depth buffer between cubes: they are drawn back to front (painter's order, sorted every frame).
+  // Then the third cube of the right column is drawn once more, only where it overlaps the bottom-right
+  // corner cube (stencil), so at the isometric angle it sits in front of it: the impossible overlap.
+  // each cube has its own material (for its opacity); the stencil is written only by the cube that plays 'bottom right'
+  const mo=mat();Object.assign(mo,{depthTest:false,depthWrite:false,transparent:true,stencilWrite:true,stencilRef:1,stencilFunc:T3.EqualStencilFunc,stencilZPass:T3.KeepStencilOp});
+  const meshes=pos.map(p=>{
+   const x=mat();Object.assign(x,{depthTest:false,depthWrite:false,transparent:true,stencilRef:1,stencilFunc:T3.AlwaysStencilFunc,stencilZPass:T3.ReplaceStencilOp});
+   const c=new T3.Mesh(geo,x);c.position.set(...p);sc.add(c);return c;
+  });
+  const over=new T3.Mesh(geo,mo);over.position.set(...pos[5]);over.renderOrder=1000;sc.add(over);
+  const tgt=new T3.Vector3(1.2,0,-1.2),cam=new T3.OrthographicCamera(-1,1,1,-1,.1,100),dir=new T3.Vector3();
+  const o={az:0,el:0,sp:0},v={az:0,el:0,sp:0},base={az:0,el:0,sp:0};
+  // loop around the triangle: L, up the left leg to the top, down the right column, back along the bottom
+  const LOOP=[0,1,2,3,4,5,8,7,6],LI=[];LOOP.forEach((p,j)=>LI[p]=j);
+  const A=new T3.Vector3(),B=new T3.Vector3();
+  const ease=k=>k<.5?4*k*k*k:1-(-2*k+2)**3/2;
+  let drag=false,running=false,last=0,px=0,py=0,moved=0,anim=null,clicks=0;
+  // spring for scroll and drag: k stiffness, z damping ratio (below 1 overshoots a little)
+  const P={k:26,z:.75};
+  const g={az:0,el:0,sp:0};
+  const rnd=()=>new T3.Vector3(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize();
+  // an explosion: per cube a direction (with an extra push towards or away from the viewer), a spin axis and angle
+  const blast=view=>pos.map(()=>({d:rnd().multiplyScalar(1.8+Math.random()*1.2).addScaledVector(view,(Math.random()-.5)*7),ax:rnd(),a:(Math.random()<.5?-1:1)*Math.PI*(.8+Math.random()*.8)}));
+  const ISO=new T3.Vector3(1,1,1).normalize(),SCROLL=blast(ISO),Q=new T3.Quaternion();
+  const dz=[];
+  // move cube i a fraction a of the way along its explosion r
+  const push=(c,i,r,a,view)=>{if(a<=0)return;c.position.addScaledVector(r.d,a);Q.setFromAxisAngle(r.ax,r.a*a);c.quaternion.premultiply(Q);dz[i]+=r.d.dot(view)*a};
+  // place the cubes for this moment: click animation plus scroll explosion; returns loop keys during the staircase
+  const layout=now=>{
+   let keys=null;
+   meshes.forEach((c,i)=>{c.position.set(...pos[i]);c.quaternion.identity();dz[i]=0});
+   if(anim){
+    const t=now-anim.t0;
+    if(t>=anim.dur)anim=null;
+    else if(anim.type==='stair'){
+     // every cube moves one full round along the loop, like Escher's endless staircase
+     const u=ease(t/anim.dur);keys=[];
+     meshes.forEach((c,i)=>{const q=(LI[i]+9*u)%9,j=Math.floor(q);A.set(...pos[LOOP[j]]);B.set(...pos[LOOP[(j+1)%9]]);c.position.lerpVectors(A,B,q-j);keys[i]=(q-6+9)%9});
+    }else{
+     // cubes fly apart tumbling, hang for a moment, then come home one by one along the loop
+     meshes.forEach((c,i)=>{const out=1-(1-Math.min(t/650,1))**3,back=ease(Math.max(0,Math.min((t-950-LI[i]*90)/750,1)));push(c,i,anim.r[i],out*(1-back),anim.view)});
+    }
+   }
+   // scrolling explodes the logo; o.sp is the spring-smoothed scroll amount
+   meshes.forEach((c,i)=>push(c,i,SCROLL[i],o.sp,ISO));
+   // fake perspective: towards the viewer bigger, into the distance smaller and fainter
+   meshes.forEach((c,i)=>{c.scale.setScalar(Math.max(.4,Math.min(1.9,1+.17*dz[i])));c.material.uniforms.op.value=Math.max(.15,Math.min(1,1+.24*dz[i]))});
+   return keys;
+  };
+  const draw=()=>{
+   aim(cam,tgt,AZ+o.az,EL+o.el);
+   const keys=layout(performance.now());
+   let lo=meshes[8],hi=meshes[5];
+   if(keys){
+    // during the staircase each cube covers the next one in the loop; the break moves with the cubes
+    meshes.forEach((c,i)=>c.renderOrder=9-keys[i]);
+    const ord=meshes.map((c,i)=>i).sort((a,b)=>keys[a]-keys[b]);lo=meshes[ord[0]];hi=meshes[ord[8]];
+   }else{
+    dir.copy(cam.position).sub(tgt);
+    meshes.slice().sort((a,b)=>a.position.dot(dir)-b.position.dot(dir)).forEach((c,i)=>c.renderOrder=i);
+   }
+   for(const c of meshes)c.material.stencilWrite=c===lo;
+   over.position.copy(hi.position);over.quaternion.copy(hi.quaternion);over.scale.copy(hi.scale);
+   mo.uniforms.op.value=hi.material.uniforms.op.value;
+   R.render(sc,cam);
+  };
+  const tick=t=>{
+   const dt=Math.min((t-last)/1000,1/30);last=t;
+   g.az=base.az;g.el=base.el;g.sp=base.sp;
+   const c=2*P.z*Math.sqrt(P.k);
+   for(const k of drag?['sp']:['az','el','sp']){v[k]+=(P.k*(g[k]-o[k])-c*v[k])*dt;o[k]+=v[k]*dt}
+   draw();
+   let rest=0;for(const k of['az','el','sp'])rest+=Math.abs(o[k]-g[k])+Math.abs(v[k]);
+   if(drag||anim||rest>1e-4)requestAnimationFrame(tick);
+   else{for(const k of['az','el','sp']){o[k]=g[k];v[k]=0}draw();running=false}
+  };
+  const kick=()=>{if(!running){running=true;last=performance.now();requestAnimationFrame(tick)}};
+  const SCATTER=950+8*90+750;
+  // on load the logo starts exploded, holds a moment, then the cubes come home one by one
+  const intro=()=>{if(reduce)return;anim={type:'scatter',t0:performance.now()-500,dur:SCATTER,view:ISO,r:blast(ISO)};kick()};
+  // clicks alternate: staircase, then fall apart and recompose
+  const replay=()=>{
+   if(reduce||anim)return;
+   const t0=performance.now();
+   // direction towards the viewer, so the explosion's depth follows the current camera
+   const view=cam.position.clone().sub(tgt).normalize();
+   anim=clicks++%2===0?{type:'stair',t0,dur:3200}:{type:'scatter',t0,dur:SCATTER,view,r:blast(view)};
+   kick();
+  };
+  // scrolling down through the hero explodes the logo; scrolling back brings it together again
+  const hero=document.getElementById('top');
+  const onScroll=()=>{base.sp=Math.max(0,Math.min(1,scrollY/(hero.offsetHeight*.8)));kick()};
+  if(!reduce){addEventListener('scroll',onScroll,{passive:true});onScroll()}
+  // the canvas is larger than the stage, so a turned triangle never gets cut off
+  const size=()=>{const h=stage.clientHeight,c=Math.round(h*2.6),e=3*c/h;R.setSize(c,c);Object.assign(cam,{left:-e,right:e,top:e,bottom:-e});cam.updateProjectionMatrix();draw()};
+  const cv=R.domElement;
+  stage.classList.add('gl');
+  stage.addEventListener('pointerdown',e=>{drag=true;moved=0;px=e.clientX;py=e.clientY;v.az=v.el=0;stage.classList.add('drag');stage.setPointerCapture(e.pointerId);kick()});
+  stage.addEventListener('pointermove',e=>{
+   if(!drag)return;
+   const dx=e.clientX-px,dy=e.clientY-py;px=e.clientX;py=e.clientY;moved+=Math.abs(dx)+Math.abs(dy);
+   o.az=Math.max(-1.2,Math.min(1.2,o.az-dx*.008));
+   if(e.pointerType!=='touch')o.el=Math.max(-.55,Math.min(.5,o.el+dy*.006));
+  });
+  const up=()=>{if(!drag)return;drag=false;stage.classList.remove('drag');if(moved<5)replay();else if(reduce){o.az=o.el=0}kick()};
+  stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up);
+  document.getElementById('mark').remove();stage.appendChild(cv);
+  const ro=new ResizeObserver(size);ro.observe(stage);
+  intro();size();
+
+  // header: one cube that turns a quarter on hover
+  const ico=document.getElementById('ico'),r2=renderer(),s2=new T3.Scene(),cube=new T3.Mesh(geo,mat());s2.add(cube);
+  const c2=new T3.OrthographicCamera(-.76,.76,.9,-.9,.1,100);aim(c2,new T3.Vector3(),AZ,EL);
+  r2.setSize(22,26);ico.replaceChildren(r2.domElement);r2.render(s2,c2);
+  let from=0,to=0,t0=0,turning=false;
+  const turn=t=>{const k=Math.min((t-t0)/700,1),e=k<.5?4*k*k*k:1-(-2*k+2)**3/2;cube.rotation.y=from+(to-from)*e;r2.render(s2,c2);if(k<1)requestAnimationFrame(turn);else turning=false};
+  document.getElementById('brand').addEventListener('mouseenter',()=>{
+   if(reduce||turning)return;from=cube.rotation.y;to=from+Math.PI/2;t0=performance.now();turning=true;requestAnimationFrame(turn);
+  });
+ }catch(_){/* keep the flat SVG logo */}
+}
+</script>
+</body>
+</html>
