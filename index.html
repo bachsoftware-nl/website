@@ -27,6 +27,7 @@ nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 85%,t
 nav .wrap{display:flex;align-items:center;justify-content:space-between;height:64px;gap:16px}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;font:600 17px/1 "Inter Tight",Geist,system-ui,sans-serif;letter-spacing:-.02em;white-space:nowrap;min-height:44px}
 .brand .ico{width:22px;height:26px;display:block}
+.brand{-webkit-tap-highlight-color:transparent}.brand:focus:not(:focus-visible){outline:none}
 .brand canvas{display:block}
 .right{display:flex;align-items:center;gap:clamp(12px,3vw,32px)}
 nav ul{display:flex;gap:clamp(12px,3vw,32px);list-style:none;margin:0;padding:0;font-size:15px}
@@ -81,7 +82,9 @@ footer address{font-style:normal}
 footer a{text-decoration:none}footer a:hover{color:#fff}
 @media(max-width:820px){
  .hero .wrap{grid-template-columns:minmax(0,1fr);min-height:0}
- .fig{max-width:260px;grid-row:1;justify-self:center}
+ /* phones: the logo becomes a large, dimmed background top right, behind the headline */
+ .hero{position:relative}
+ .fig{position:absolute;top:24px;right:-20%;width:72vw;max-width:400px;z-index:0;opacity:.38}
  .steps,.build{grid-template-columns:minmax(0,1fr)}
  .steps div+div{padding-left:0;border-left:0;border-top:1px solid var(--line)}
  nav ul li:not(:last-child){display:none}
@@ -434,10 +437,28 @@ footer a{text-decoration:none}footer a:hover{color:#fff}
   const ico=document.getElementById('ico'),r2=renderer(),s2=new T3.Scene(),cube=new T3.Mesh(geo,mat());s2.add(cube);
   const c2=new T3.OrthographicCamera(-.76,.76,.9,-.9,.1,100);aim(c2,new T3.Vector3(),AZ,EL);
   r2.setSize(22,26);ico.replaceChildren(r2.domElement);r2.render(s2,c2);
-  let from=0,to=0,t0=0,turning=false;
-  const turn=t=>{const k=Math.min((t-t0)/700,1),e=k<.5?4*k*k*k:1-(-2*k+2)**3/2;cube.rotation.y=from+(to-from)*e;r2.render(s2,c2);if(k<1)requestAnimationFrame(turn);else turning=false};
-  document.getElementById('brand').addEventListener('mouseenter',()=>{
-   if(reduce||turning)return;from=cube.rotation.y;to=from+Math.PI/2;t0=performance.now();turning=true;requestAnimationFrame(turn);
+  // desktop: keeps turning while the pointer is on the logo, then settles on the next quarter turn.
+  // touch: one tap gives one full turn.
+  const Q4=Math.PI/2,brand=document.getElementById('brand');
+  let vel=0,hover=false,tw=null,lastS=0,raf=0;
+  const easeS={io:k=>k<.5?4*k*k*k:1-(-2*k+2)**3/2,out:k=>1-(1-k)**3};
+  const spin=t=>{
+   const dt=Math.min(.05,(t-lastS)/1000);lastS=t;
+   if(tw){const k=Math.min((t-tw.t0)/tw.d,1);cube.rotation.y=tw.f+(tw.to-tw.f)*easeS[tw.e](k);if(k>=1)tw=null}
+   else if(hover){vel+=(2.6-vel)*(1-Math.exp(-dt*5));cube.rotation.y+=vel*dt}
+   r2.render(s2,c2);
+   raf=hover||tw?requestAnimationFrame(spin):0;
+  };
+  const go=()=>{if(!raf){lastS=performance.now();raf=requestAnimationFrame(spin)}};
+  brand.addEventListener('pointerenter',e=>{if(reduce||e.pointerType!=='mouse')return;hover=true;if(tw&&tw.e==='out'){vel=3*(tw.to-tw.f)/tw.d*1000*(1-Math.min(1,(performance.now()-tw.t0)/tw.d))**2;tw=null}go()});
+  brand.addEventListener('pointerleave',e=>{
+   if(reduce||e.pointerType!=='mouse')return;hover=false;if(tw)return;
+   const f=cube.rotation.y,to=Math.ceil(f/Q4+.2)*Q4,v=Math.max(vel,1);
+   tw={f,to,t0:performance.now(),d:Math.min(1400,Math.max(300,3*(to-f)/v*1000)),e:'out'};vel=0;go();
+  });
+  brand.addEventListener('pointerup',e=>{
+   if(reduce||e.pointerType==='mouse'||tw)return;
+   const f=Math.round(cube.rotation.y/Q4)*Q4;tw={f,to:f+2*Math.PI,t0:performance.now(),d:1200,e:'io'};go();
   });
   // follow a change of the system (or viewer) theme
   const recolor=()=>{readCols();draw();r2.render(s2,c2)};
