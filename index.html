@@ -285,7 +285,8 @@ footer a{text-decoration:none}footer a:hover{color:#fff}
   // Depth of field per cube. Each cube is rendered on its own into a small mipmapped image, that image is blurred
   // smoothly by the cube's distance from the focal plane, and the cubes are laid over each other back to front.
   // (A full-screen bokeh filter gives halos and ringing here, because the empty space around the cubes has no depth.)
-  const blurOf=d=>Math.min(.6,Math.abs(d)*.12);
+  // blur grows with distance from the focal plane, but levels off, so the far ends stay recognisable
+  const blurOf=d=>.3*(1-Math.exp(-Math.abs(d)*.3));
   const mkDof=()=>{
    const S=320,mip={minFilter:T3.LinearMipmapLinearFilter,magFilter:T3.LinearFilter,generateMipmaps:true};
    const rts=pos.map(()=>new T3.WebGLRenderTarget(S,S,mip));
