@@ -282,6 +282,21 @@ footer a{text-decoration:none}footer a:hover{color:#fff}
   const blast=view=>pos.map(()=>({d:rnd().multiplyScalar(1.8+Math.random()*1.2).addScaledVector(view,(Math.random()-.5)*7),ax:rnd(),a:(Math.random()<.5?-1:1)*Math.PI*(.8+Math.random()*.8)}));
   const ISO=new T3.Vector3(1,1,1).normalize(),SCROLL=blast(ISO),Q=new T3.Quaternion();
   const dz=[];
+  // Depth of field per cube: a cube away from the focal plane is drawn several times, slightly shifted on a small disc
+  // and see-through, so it looks out of focus. Items come back to front: {p,q,s,mat,op,dz}.
+  const sS=new T3.Scene(),mS=new T3.Mesh(geo);sS.add(mS);
+  const RT=new T3.Vector3(),UP=new T3.Vector3();
+  const blurOf=d=>Math.min(.55,Math.abs(d)*.11);
+  const dof=(Rr,cm,items)=>{
+   RT.set(1,0,0).applyQuaternion(cm.quaternion);UP.set(0,1,0).applyQuaternion(cm.quaternion);
+   for(const it of items){
+    const rad=blurOf(it.dz),n=rad<.03?1:8,u=it.mat.uniforms.op;
+    u.value=n===1?it.op:1-Math.pow(1-.97*it.op,1/n);
+    mS.material=it.mat;mS.quaternion.copy(it.q);mS.scale.copy(it.s);
+    for(let k=0;k<n;k++){const rr=rad*Math.sqrt((k+.5)/n),th=k*2.39996;mS.position.copy(it.p).addScaledVector(RT,rr*Math.cos(th)).addScaledVector(UP,rr*Math.sin(th));Rr.render(sS,cm)}
+    u.value=it.op;
+   }
+  };
   // move cube i a fraction a of the way along its explosion r
   const push=(c,i,r,a,view)=>{if(a<=0)return;c.position.addScaledVector(r.d,a);Q.setFromAxisAngle(r.ax,r.a*a);c.quaternion.premultiply(Q);dz[i]+=r.d.dot(view)*a};
   // place the cubes for this moment: click animation plus scroll explosion; returns loop keys during the staircase
@@ -321,7 +336,13 @@ footer a{text-decoration:none}footer a:hover{color:#fff}
    for(const c of meshes)c.material.stencilWrite=c===lo;
    over.position.copy(hi.position);over.quaternion.copy(hi.quaternion);over.scale.copy(hi.scale);
    mo.uniforms.op.value=hi.material.uniforms.op.value;
-   R.render(sc,cam);
+   const idx=meshes.map((c,i)=>i);
+   if(!idx.some(i=>blurOf(dz[i])>=.03)){R.render(sc,cam);return}
+   // exploding: draw cube by cube with depth of field (the stencil still works for the sharp ones)
+   R.autoClear=false;R.clear();
+   dof(R,cam,idx.sort((a,b)=>meshes[a].renderOrder-meshes[b].renderOrder).map(i=>{const c=meshes[i];return{p:c.position,q:c.quaternion,s:c.scale,mat:c.material,op:c.material.uniforms.op.value,dz:dz[i]}}));
+   if(blurOf(dz[meshes.indexOf(hi)])<.03){mS.material=mo;mS.position.copy(over.position);mS.quaternion.copy(over.quaternion);mS.scale.copy(over.scale);R.render(sS,cam)}
+   R.autoClear=true;
   };
   const tick=t=>{
    const dt=Math.min((t-last)/1000,1/30);last=t;
@@ -398,45 +419,22 @@ footer a{text-decoration:none}footer a:hover{color:#fff}
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change',recolor);
   const mo2=new MutationObserver(recolor);mo2.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 
-  // contact band: the cubes come back as a large background on the right. Each time the band scrolls into view they
-  // fly together from an explosion; afterwards the camera sways slowly. Depth of field: cubes away from the middle
-  // are drawn several times, slightly shifted and see-through, so they look out of focus (cheaper than a CSS blur).
+  // contact band: a still of the exploded cubes as a large background on the right, each with its own depth of field.
+  // The explosion is seeded, so the composition is the same on every visit.
   const sec=document.getElementById('contact');
   const col=h=>({value:new T3.Color(h)});
   const pal2={cx:col('#3c3c3c'),cy:col('#6a6a6a'),cz:col('#8f8f8f'),nx:col('#4a4a4a'),ny:col('#222222'),nz:col('#444444')};
   const R3=renderer(1.5);R3.autoClear=false;
-  const s3=new T3.Scene(),m3=new T3.Mesh(geo,mat(pal2));Object.assign(m3.material,{depthTest:false,depthWrite:false,transparent:true});s3.add(m3);
-  const c3=new T3.OrthographicCamera(-4.4,4.4,4.4,-4.4,.1,100);
+  const m3=mat(pal2);Object.assign(m3,{depthTest:false,depthWrite:false,transparent:true});
+  const c3=new T3.OrthographicCamera(-4.4,4.4,4.4,-4.4,.1,100);aim(c3,new T3.Vector3(1.2,0,-1.2),AZ,EL);
   R3.domElement.className='bg3';R3.domElement.setAttribute('aria-hidden','true');sec.prepend(R3.domElement);
-  const ctr=new T3.Vector3(1.2,0,-1.2),VW=new T3.Vector3(),RT=new T3.Vector3(),UP=new T3.Vector3(),P3=new T3.Vector3();
-  const arr=pos.map(()=>({p:new T3.Vector3(),q:new T3.Quaternion(),d:0}));
-  const GATHER=250+8*110+1000;
-  let vis=false,an3=null,loop3=false;
-  const draw3=now=>{
-   const t=now/1000;
-   aim(c3,ctr,AZ+(reduce?0:.14*Math.sin(t*.23)),EL+(reduce?0:.06*Math.sin(t*.31)));
-   VW.copy(c3.position).sub(ctr).normalize();
-   RT.set(1,0,0).applyQuaternion(c3.quaternion);UP.set(0,1,0).applyQuaternion(c3.quaternion);
-   if(an3&&now-an3.t0>GATHER)an3=null;
-   pos.forEach((p,i)=>{
-    const e=arr[i];e.p.set(...p);e.q.identity();
-    if(an3){const back=ease(Math.max(0,Math.min((now-an3.t0-250-LI[i]*110)/1000,1))),a=1-back,r=an3.r[i];e.p.addScaledVector(r.d,a);e.q.setFromAxisAngle(r.ax,r.a*a)}
-    e.d=P3.copy(e.p).sub(ctr).dot(VW);
-   });
-   R3.clear();
-   for(const e of arr.slice().sort((a,b)=>a.d-b.d)){
-    const rad=Math.min(.6,Math.abs(e.d)*.1),n=rad<.03?1:10,al=n===1?1:1-Math.pow(.03,1/n);
-    m3.quaternion.copy(e.q);m3.material.uniforms.op.value=al;
-    for(let k=0;k<n;k++){const rr=rad*Math.sqrt((k+.5)/n),th=k*2.39996;m3.position.copy(e.p).addScaledVector(RT,rr*Math.cos(th)).addScaledVector(UP,rr*Math.sin(th));R3.render(s3,c3)}
-   }
-  };
-  const size3=()=>{const c=Math.round(sec.clientHeight*1.3);R3.setSize(c,c);draw3(performance.now())};
-  const run3=t=>{if(!vis){loop3=false;return}draw3(t);requestAnimationFrame(run3)};
-  const io3=new IntersectionObserver(es=>{for(const e of es){
-   const was=vis;vis=e.isIntersecting;
-   if(vis&&!was){if(reduce)draw3(performance.now());else{an3={t0:performance.now(),r:blast(ISO)};if(!loop3){loop3=true;requestAnimationFrame(run3)}}}
-  }});
-  io3.observe(sec);
+  let seed=11;const sr=()=>(seed=seed*16807%2147483647)/2147483647;
+  const sv=()=>new T3.Vector3(sr()-.5,sr()-.5,sr()-.5).normalize();
+  const still=pos.map(p=>{
+   const d=sv().multiplyScalar(1.8+sr()*1.2).addScaledVector(ISO,(sr()-.5)*7),ax=sv(),an=(sr()<.5?-1:1)*Math.PI*(.8+sr()*.8),z=d.dot(ISO);
+   return{p:new T3.Vector3(...p).add(d),q:new T3.Quaternion().setFromAxisAngle(ax,an),s:new T3.Vector3().setScalar(Math.max(.4,Math.min(1.9,1+.17*z))),mat:m3,op:Math.max(.15,Math.min(1,1+.24*z)),dz:z};
+  }).sort((a,b)=>a.p.dot(ISO)-b.p.dot(ISO));
+  const size3=()=>{const c=Math.round(sec.clientHeight*1.3);R3.setSize(c,c);R3.clear();dof(R3,c3,still)};
   const ro3=new ResizeObserver(size3);ro3.observe(sec);
  }catch(_){/* keep the flat SVG logo */}
 }
