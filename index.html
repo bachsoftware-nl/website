@@ -27,6 +27,7 @@ nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 85%,t
 nav .wrap{display:flex;align-items:center;justify-content:space-between;height:64px;gap:16px}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;font:600 17px/1 "Inter Tight",Geist,system-ui,sans-serif;letter-spacing:-.02em;white-space:nowrap;min-height:44px}
 .brand .ico{width:22px;height:26px;display:block}
+.arr{width:15px;height:15px;flex:none;margin-right:-2px;transition:transform .2s}.btn:hover .arr{transform:translateX(2px)}
 .brand{-webkit-tap-highlight-color:transparent}.brand:focus:not(:focus-visible){outline:none}
 .brand canvas{display:block}
 .right{display:flex;align-items:center;gap:clamp(12px,3vw,32px)}
@@ -127,7 +128,7 @@ footer a{text-decoration:none}footer a:hover{color:#fff}
    <h1>Let’s compose your software.</h1>
    <p class="lede" data-t="lede">Bach Software maakt maatwerksoftware voor het mkb. Stap voor stap opgebouwd, overzichtelijk en makkelijk uit te breiden.</p>
    <div class="cta">
-    <a class="btn" href="#contact"><span data-t="cta1">Neem contact op</span> <span aria-hidden="true">→</span></a>
+    <a class="btn" href="#contact"><span data-t="cta1">Neem contact op</span><svg class="arr" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
     <a class="btn ghost" href="#aanpak" data-t="cta2">Onze werkwijze</a>
    </div>
   </div>
@@ -177,7 +178,7 @@ footer a{text-decoration:none}footer a:hover{color:#fff}
    <h2 data-t="h2c">Een idee of een vraag? Laten we kennismaken.</h2>
    <p class="mono">hello@bachsoftware.nl</p>
   </div>
-  <a class="btn" href="mailto:hello@bachsoftware.nl"><span data-t="cta3">Stuur een mail</span> <span aria-hidden="true">→</span></a>
+  <a class="btn" href="mailto:hello@bachsoftware.nl"><span data-t="cta3">Stuur een mail</span><svg class="arr" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
  </div>
 </section>
 
