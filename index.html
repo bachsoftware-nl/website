@@ -16,7 +16,9 @@
 :root[data-theme=dark]{--bg:#0c0c0c;--ink:#f2f2f2;--mute:#a1a1a1;--line:#262626;--soft:#141414;--acc:#7b93ff;--band:#161616;--bline:#2a2a2a;--c1:#7a7a7a;--c2:#a3a3a3;--c3:#4a4a4a}
 :root[data-theme=light]{color-scheme:light}
 *{box-sizing:border-box;min-width:0}
-html{scroll-behavior:smooth;scroll-padding-top:72px}
+html{scroll-behavior:smooth;scroll-padding-top:72px;overflow-x:clip}
+/* the logo's canvas is wider than the screen on phones: cut it off at the sides only, so the page can't be zoomed out */
+.hero{overflow-x:clip}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
 a{color:inherit}
 .band{padding-block:clamp(48px,7vw,112px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
